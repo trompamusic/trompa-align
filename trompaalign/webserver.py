@@ -5,7 +5,6 @@ from logging.config import dictConfig
 
 import flask
 import sentry_sdk
-import solidauth.solid
 from celery import Celery, Task
 from celery.result import AsyncResult
 from flask import current_app, jsonify, redirect, request, url_for
@@ -17,6 +16,8 @@ from werkzeug.exceptions import NotFound
 
 from trompaalign import (
     celery_serializers,  # noqa: F401
+    cli,
+    cli_api,
     extensions,
     tasks,
 )
@@ -78,10 +79,13 @@ def configure_logging():
     )
 
 
-def create_app():
+def create_app(config=None):
     configure_logging()
     app = flask.Flask(__name__, static_folder=f"{CLARA_BUILD_DIRECTORY}/static")
-    app.config.from_pyfile("../config.py")
+    if config is None:
+        app.config.from_pyfile("../config.py")
+    else:
+        app.config.from_mapping(config)
     httpclient.set_user_agent(f"CLARA/1.0 (+{app.config['BASE_URL']})")
     httpclient.reset_rate_limits()
     rate = app.config["RATE_LIMIT_DEFAULT"]
@@ -105,17 +109,12 @@ def create_app():
             traces_sample_rate=1.0,
         )
 
-    with app.app_context():
-        # On startup, generate keys if they don't exist
-        if extensions.backend.backend.is_ready():
-            if not extensions.backend.backend.get_relying_party_keys():
-                print("On startup generating new RP keys")
-                new_key = solidauth.solid.generate_keys()
-                extensions.backend.backend.save_relying_party_keys(new_key)
-        else:
-            print("Warning: Backend isn't ready yet")
-
     celery_init_app(app)
+    app.register_blueprint(webserver_bp)
+
+    app.cli.add_command(cli.cli)
+    app.cli.add_command(cli.db_bp)
+    app.cli.add_command(cli_api.cli_api)
     return app
 
 

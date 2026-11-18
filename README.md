@@ -55,10 +55,9 @@ Create the database
 
     flask db create-database
 
-Apply authentication database migrations:
+Apply database migrations:
 
     flask db upgrade
-
 
 ## Testing scripts
 

@@ -10,6 +10,7 @@ from flask.cli import AppGroup
 from rdflib.namespace import RDF
 from solidauth import client, httpclient
 from solidauth.migrations import upgrade
+from solidauth.solid import generate_keys
 
 from trompaalign import batch
 from trompaalign.extensions import backend, db
@@ -49,18 +50,25 @@ cli = AppGroup("solid", help="Solid commands")
 db_bp = AppGroup("db", help="Database commands")
 
 
+def create_relying_party_keys():
+    """Create relying party keys."""
+    if not backend.backend.get_relying_party_keys():
+        backend.backend.save_relying_party_keys(generate_keys())
+
+
 @db_bp.command("create-database")
 def cmd_create_database():
     """Create application and authentication database tables."""
     print("Creating database tables...")
-    db.create_all()
     upgrade(db.engine)
+    print("Creating relying party keys...")
+    create_relying_party_keys()
     print("Done")
 
 
 @db_bp.command("upgrade")
 def cmd_upgrade_database():
-    """Apply authentication database migrations."""
+    """Apply database migrations."""
     upgrade(db.engine)
     click.echo("Database upgraded")
 
