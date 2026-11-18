@@ -54,8 +54,9 @@ CELERY = {
     "result_backend": REDIS_URL,
     "task_ignore_result": True,
     "task_serializer": "json",
-    "result_serializer": "dataclass-json",
-    "accept_content": ["json", "dataclass-json"],
+    "result_serializer": "json",
+    "accept_content": ["json"],
+    "result_accept_content": ["json"],
     "beat_schedule": {
         "refresh-all-authentication-tokens": {
             "task": "trompaalign.tasks.refresh_all_authentication_tokens",

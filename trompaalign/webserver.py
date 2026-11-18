@@ -1,6 +1,5 @@
 import logging
 import math
-from dataclasses import asdict, is_dataclass
 from logging.config import dictConfig
 
 import flask
@@ -14,13 +13,7 @@ from solidauth import client, httpclient
 from solidauth.solid import ProviderConfigurationError
 from werkzeug.exceptions import NotFound
 
-from trompaalign import (
-    celery_serializers,  # noqa: F401
-    cli,
-    cli_api,
-    extensions,
-    tasks,
-)
+from trompaalign import cli, cli_api, extensions, tasks
 from trompaalign.solid import (
     SolidError,
     get_storage_from_profile,
@@ -293,9 +286,14 @@ def add_score():
     body = request.get_json()
     if not isinstance(body, dict):
         return jsonify({"status": "error", "message": "Request body must be a JSON object"}), 400
+    if set(body) != {"score", "profile"}:
+        return jsonify({"status": "error", "message": "Expected exactly `score` and `profile` fields"}), 400
 
     score_url = body.get("score")
     profile = body.get("profile")
+
+    if not isinstance(score_url, str) or not isinstance(profile, str):
+        return jsonify({"status": "error", "message": "`score` and `profile` must be strings"}), 400
 
     if not score_url:
         return jsonify({"status": "error", "message": "Missing `score` parameter"}), 400
@@ -370,8 +368,8 @@ def align_status():
             response = {"status": "ok"}
             if payload is None:
                 return jsonify(response)
-            if is_dataclass(payload):
-                response.update(asdict(payload))
+            if isinstance(payload, dict):
+                response.update(payload)
                 return jsonify(response)
             logger.error(
                 "Unexpected payload type returned from align_recording task: %s",

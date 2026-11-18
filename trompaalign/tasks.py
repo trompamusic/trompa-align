@@ -4,7 +4,7 @@ import os
 import tempfile
 import urllib.error
 import uuid
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 import rdflib
 import requests
@@ -19,7 +19,6 @@ from scripts.midi_events_to_file import midi_json_to_midi
 from scripts.namespace import MO
 from scripts.performance_alignment_workflow import perform_workflow
 from scripts.smat_align import SmatException
-from trompaalign import celery_serializers  # noqa: F401
 from trompaalign.extensions import backend
 from trompaalign.mei import mei_is_valid
 from trompaalign.solid import (
@@ -304,4 +303,4 @@ def align_recording(profile, score_url, webmidi_url, midi_url, label):
             )
         )
 
-    return result_payload
+    return asdict(result_payload)
