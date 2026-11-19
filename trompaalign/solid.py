@@ -18,7 +18,7 @@ from rdflib import URIRef
 from rdflib.namespace import RDF, SDO, SKOS
 from rdflib.term import Literal
 from solidauth import client, httpclient
-from solidauth.solid import RdfFetchError, fetch_graph
+from solidauth.solid import fetch_graph
 
 from scripts.convert_to_rdf import generate_structural_segmentation, score_to_graph, segmentation_to_graph
 from scripts.namespace import MELD, MO, TL
@@ -634,36 +634,6 @@ def create_clara_container(solid_client, provider, profile, storage):
         print("Successfully created")
     else:
         print(f"Unexpected status code: {r.status_code}: {r.text}")
-
-
-def lookup_provider_from_profile(profile_url: str):
-    """
-
-    :param profile_url: The profile of the user, e.g.  https://alice.coolpod.example/profile/card#me
-    :return:
-    """
-
-    r = httpclient.HttpClient().options(profile_url)
-    r.raise_for_status()
-    links = r.headers.get("Link")
-    if links:
-        parsed_links = requests.utils.parse_header_links(links)
-        for l in parsed_links:
-            if l.get("rel") == "http://openid.net/specs/connect/1.0/issuer":
-                return l["url"]
-
-    # If we get here, there was no rel in the options. Instead, try and get the card
-    # and find its issuer
-    try:
-        graph = fetch_graph(profile_url)
-    except RdfFetchError as e:
-        print(f"Cannot fetch or parse a profile at this url: {e}")
-        return None
-    issuer = rdflib.URIRef("http://www.w3.org/ns/solid/terms#oidcIssuer")
-    triples = list(graph.triples((None, issuer, None)))
-    if triples:
-        # first item in the response, 3rd item in the triple
-        return triples[0][2].toPython()  # ty: ignore[missing-attribute]
 
 
 def get_title_from_mei(payload, filename):

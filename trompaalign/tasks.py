@@ -12,7 +12,7 @@ from celery import shared_task
 from flask import current_app
 from rdflib import RDF, SKOS, URIRef
 from solidauth import client, httpclient
-from solidauth.solid import ProviderConfigurationError
+from solidauth.solid import ProviderConfigurationError, lookup_provider_from_profile
 
 from scripts.convert_to_rdf import graph_to_jsonld, graph_to_turtle
 from scripts.midi_events_to_file import midi_json_to_midi
@@ -30,7 +30,6 @@ from trompaalign.solid import (
     get_resource_from_pod,
     get_storage_from_profile,
     get_title_from_mei,
-    lookup_provider_from_profile,
     save_performance_manifest,
     save_performance_timeline,
     score_exists_in_list,

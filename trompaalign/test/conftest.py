@@ -15,6 +15,7 @@ def app(tmp_path):
             "SQLALCHEMY_DATABASE_URI": database_uri,
             "SENTRY_DSN": None,
             "BASE_URL": "http://localhost",
+            "REDIS_URL": "redis://localhost:6379/15",
             "REDIRECT_URL_BACKEND": "http://localhost/api/auth/callback-backend",
             "REDIRECT_URLS": ["http://localhost", "http://localhost/api/auth/callback-backend"],
             "CLIENT_ID_DOCUMENT_URL": "http://localhost/clara.jsonld",

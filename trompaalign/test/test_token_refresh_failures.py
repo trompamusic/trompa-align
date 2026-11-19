@@ -1,19 +1,24 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+from flask import g
 from solidauth import client as solid_client
 
-from trompaalign import tasks, webserver
+from trompaalign import api_auth, tasks, webserver
 
 
 def test_permission_check_returns_temporary_error_without_deleting_token(client, monkeypatch):
+    def identify_caller():
+        g.webid = "webid"
+
+    monkeypatch.setattr(api_auth, "authenticate_request", identify_caller)
     backend = Mock()
     monkeypatch.setattr(webserver.extensions.backend, "backend", backend, raising=False)
     monkeypatch.setattr(webserver, "lookup_provider_from_profile", lambda _: "issuer")
     monkeypatch.setattr(
         solid_client.SolidClient, "get_valid_access_token", Mock(side_effect=solid_client.TokenRefreshRateLimited(5))
     )
-    response = client.get("/api/check_user_perms", query_string={"profile": "webid"})
+    response = client.get("/api/check_user_perms")
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "5"
     assert response.json == {"error": "token_refresh_rate_limited"}

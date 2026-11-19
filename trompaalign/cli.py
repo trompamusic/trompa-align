@@ -10,7 +10,7 @@ from flask.cli import AppGroup
 from rdflib.namespace import RDF
 from solidauth import client, httpclient
 from solidauth.migrations import upgrade
-from solidauth.solid import generate_keys
+from solidauth.solid import generate_keys, lookup_provider_from_profile
 
 from trompaalign import batch
 from trompaalign.extensions import backend, db
@@ -32,7 +32,6 @@ from trompaalign.solid import (
     get_title_from_mei,
     http_options,
     list_external_score_urls,
-    lookup_provider_from_profile,
     parse_pod_graph,
     patch_container_item_title,
     recursive_delete_from_pod,

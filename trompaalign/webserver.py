@@ -10,14 +10,13 @@ from flask import current_app, jsonify, redirect, request, url_for
 from sentry_sdk.integrations.celery import CeleryIntegration
 from sentry_sdk.integrations.flask import FlaskIntegration
 from solidauth import client, httpclient
-from solidauth.solid import ProviderConfigurationError
+from solidauth.solid import ProviderConfigurationError, lookup_provider_from_profile
 from werkzeug.exceptions import NotFound
 
-from trompaalign import cli, cli_api, extensions, tasks
+from trompaalign import api_auth, cli, cli_api, extensions, tasks
 from trompaalign.solid import (
     SolidError,
     get_storage_from_profile,
-    lookup_provider_from_profile,
     upload_midi_to_pod,
     upload_webmidi_to_pod,
 )
@@ -91,6 +90,7 @@ def create_app(config=None):
     extensions.db.init_app(app)
     extensions.backend.init_app(app)
     extensions.cors.init_app(app)
+    api_auth.init_app(app)
 
     if app.config["SENTRY_DSN"]:
         sentry_sdk.init(
@@ -224,11 +224,10 @@ def auth_callback_backend():
 
 
 @webserver_bp.route("/api/check_user_perms")
+@api_auth.require_signed_request
 def check_user_perms():
-    """Check if the given user has permissions in the backend to"""
-    profile_url = request.args.get("profile")
-    if not profile_url:
-        return jsonify({"status": "error"}), 400
+    """Check whether the backend has a valid access token for the caller."""
+    profile_url = flask.g.webid
 
     provider = lookup_provider_from_profile(profile_url)
     cl = client.SolidClient(
@@ -256,6 +255,7 @@ def check_user_perms():
 
 
 @webserver_bp.route("/api/add/status")
+@api_auth.require_signed_request
 def add_score_status():
     task_id = request.args.get("task")
     if not task_id:
@@ -282,29 +282,27 @@ def add_score_status():
 
 
 @webserver_bp.route("/api/add", methods=["POST"])
+@api_auth.require_signed_request
 def add_score():
     body = request.get_json()
     if not isinstance(body, dict):
         return jsonify({"status": "error", "message": "Request body must be a JSON object"}), 400
-    if set(body) != {"score", "profile"}:
-        return jsonify({"status": "error", "message": "Expected exactly `score` and `profile` fields"}), 400
+    if set(body) != {"score"}:
+        return jsonify({"status": "error", "message": "Expected only the `score` field"}), 400
 
-    score_url = body.get("score")
-    profile = body.get("profile")
-
-    if not isinstance(score_url, str) or not isinstance(profile, str):
-        return jsonify({"status": "error", "message": "`score` and `profile` must be strings"}), 400
+    score_url = body["score"]
+    if not isinstance(score_url, str):
+        return jsonify({"status": "error", "message": "`score` must be a string"}), 400
 
     if not score_url:
         return jsonify({"status": "error", "message": "Missing `score` parameter"}), 400
-    if not profile:
-        return jsonify({"status": "error", "message": "Missing `profile` parameter"}), 400
 
-    task = tasks.add_score.delay(profile, score_url)
+    task = tasks.add_score.delay(flask.g.webid, score_url)
     return jsonify({"status": "queued", "task_id": task.task_id})
 
 
 @webserver_bp.route("/api/align", methods=["POST"])
+@api_auth.require_signed_request
 def align():
     file = request.files.get("file")
     if file is None:
@@ -313,11 +311,8 @@ def align():
     payload = file.read()
     midi_type = request.form.get("midi_type")
     score_url = request.form.get("score")
-    profile = request.form.get("profile")
+    profile = flask.g.webid
     label = request.form.get("label")
-
-    if not profile:
-        return jsonify({"status": "error", "message": "Missing `profile` parameter"}), 400
 
     provider = lookup_provider_from_profile(profile)
     storage = get_storage_from_profile(profile)
@@ -343,6 +338,7 @@ def align():
 
 
 @webserver_bp.route("/api/align/status")
+@api_auth.require_signed_request
 def align_status():
     task_id = request.args.get("task")
     if not task_id:

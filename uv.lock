@@ -1027,7 +1027,7 @@ wheels = [
 [[package]]
 name = "solidauth-oidc"
 version = "0.1.0"
-source = { git = "https://github.com/trompamusic/solidauth-oidc.git?rev=main#3482258ae48ac02d53bc236aaf6d76b0faf8e568" }
+source = { git = "https://github.com/trompamusic/solidauth-oidc.git?rev=main#e7f102e50dc0384a239f32dd45dcb7f1450c0628" }
 dependencies = [
     { name = "alembic" },
     { name = "jwcrypto" },
