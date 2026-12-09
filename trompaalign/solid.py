@@ -663,7 +663,7 @@ def lookup_provider_from_profile(profile_url: str):
     triples = list(graph.triples((None, issuer, None)))
     if triples:
         # first item in the response, 3rd item in the triple
-        return triples[0][2].toPython()  # ty: ignore[unresolved-attribute]
+        return triples[0][2].toPython()  # ty: ignore[missing-attribute]
 
 
 def get_title_from_mei(payload, filename):
@@ -1063,7 +1063,7 @@ def get_storage_from_profile(profile_uri):
     if storage is None:
         print("No storage found")
         return None
-    return storage.toPython()  # ty: ignore[unresolved-attribute]
+    return storage.toPython()  # ty: ignore[missing-attribute]
 
 
 def save_performance_manifest(solid_client, provider, profile, performance_uri, manifest):

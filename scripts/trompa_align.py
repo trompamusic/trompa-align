@@ -94,7 +94,7 @@ def generate_maps_result_json(corresp_string, attrs, output_file, threshold=5):
         maps_export.append(
             {
                 "obs_mean_onset": note["alignOntime"],
-                # ty: ignore[unresolved-attribute]
+                # ty: ignore[missing-union-attribute]
                 "xml_id": f"trompa-align_inserted_{note['alignSitch'].replace('#', 's')}",
                 "velocity": note["alignOnvel"],
             }

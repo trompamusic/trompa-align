@@ -6,7 +6,7 @@ import sys
 from datetime import UTC, datetime
 from statistics import mean
 
-from lxml import etree as ET  # ty: ignore[unresolved-import]
+from lxml import etree as ET  # ty: ignore[missing-module-member]
 from pyld import jsonld
 from rdflib import RDF, SKOS, BNode, Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, RDFS

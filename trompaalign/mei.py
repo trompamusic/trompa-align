@@ -2,7 +2,7 @@ import hashlib
 from dataclasses import dataclass
 from io import BytesIO
 
-from lxml import etree  # ty: ignore[unresolved-import]
+from lxml import etree  # ty: ignore[missing-module-member]
 
 
 @dataclass
