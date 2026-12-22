@@ -10,6 +10,7 @@ services:
       dockerfile: Dockerfile
       target: trompa-align
     platform: linux/amd64
+    user: clara
     env_file: production-environment
     restart: always
     expose:
@@ -33,6 +34,7 @@ services:
   celery:
     image: trompa-align-${CLARA_ENV}
     restart: always
+    user: clara
     env_file: celery-environment
     command:
       - celery
@@ -43,6 +45,7 @@ services:
   celery-beat:
     image: trompa-align-${CLARA_ENV}
     restart: always
+    user: clara
     env_file: celery-environment
     command:
       - celery

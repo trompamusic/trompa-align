@@ -50,6 +50,11 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY --from=r-builder /usr/local/lib/R /usr/local/lib/R
 COPY . /code
 
+# Unprivileged user for deployments. /code stays owned by root, so the app can't change its own code;
+# the chmod keeps it readable if the checkout was made with a restrictive umask.
+RUN useradd --system --create-home --uid 10001 clara \
+    && chmod -R a+rX /code
+
 FROM nikolaik/python-nodejs:python3.13-nodejs24 AS clara-builder
 
 WORKDIR /clara-build
@@ -62,6 +67,8 @@ RUN --mount=type=cache,target=/root/.npm npm run build
 FROM trompa-align AS production
 
 COPY --from=clara-builder /clara-build/clara/build /clara
+
+USER clara
 
 WORKDIR /code
 CMD ["gunicorn", "-b", "0.0.0.0:8000", "-w", "2", "--threads", "5", "app:app"]

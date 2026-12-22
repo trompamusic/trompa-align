@@ -57,6 +57,8 @@ CELERY = {
     "result_serializer": "json",
     "accept_content": ["json"],
     "result_accept_content": ["json"],
+    # The unprivileged container user can't write to the working directory, /code
+    "beat_schedule_filename": os.getenv("TR_ALIGN_BEAT_SCHEDULE_FILE", "/tmp/celerybeat-schedule"),
     "beat_schedule": {
         "refresh-all-authentication-tokens": {
             "task": "trompaalign.tasks.refresh_all_authentication_tokens",

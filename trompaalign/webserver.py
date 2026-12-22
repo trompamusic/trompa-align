@@ -1,6 +1,7 @@
 import logging
 import math
 from logging.config import dictConfig
+from urllib.parse import urlsplit
 
 import flask
 import sentry_sdk
@@ -114,6 +115,22 @@ def create_app(config=None):
 webserver_bp = flask.Blueprint("trompaalign", __name__)
 
 
+def local_redirect_path(value: str | None) -> str | None:
+    """Return value if it is a path on this site (e.g. "/select?score=..."), otherwise None.
+
+    Refuses "//host", any backslash (browsers read "/\\host" as "//host"), and control characters,
+    which browsers strip (a tab in "/<tab>/host" also leaves "//host").
+    """
+    if not isinstance(value, str) or not value.startswith("/") or value.startswith("//"):
+        return None
+    if "\\" in value or any(ord(char) < 0x20 or ord(char) == 0x7F for char in value):
+        return None
+    parts = urlsplit(value)
+    if parts.scheme or parts.netloc:
+        return None
+    return value
+
+
 @webserver_bp.route("/clara.jsonld")
 def clara_jsonld():
     # In Solid-OIDC you can register a client by having the "client_id" field be a URL to a json-ld document
@@ -184,7 +201,6 @@ def auth_request():
 
 @webserver_bp.route("/api/auth/callback-backend", methods=["GET"])
 def auth_callback_backend():
-    print(flask.request.args)
     auth_code = flask.request.args.get("code")
     state = flask.request.args.get("state")
 
@@ -192,7 +208,7 @@ def auth_callback_backend():
     if not provider and "provider" in flask.session:
         provider = flask.session["provider"]
     if not provider:
-        print("No provider found in session or args")
+        logger.warning("Backend login callback without a provider in the session or arguments")
         return "No provider found", 400
 
     redirect_url = flask.current_app.config["REDIRECT_URL_BACKEND"]
@@ -203,22 +219,18 @@ def auth_callback_backend():
     except (client.BadClientIdError, ProviderConfigurationError) as e:
         return jsonify({"error": str(e)}), 400
 
-    print("AUTH CALLBACK BACKEND")
-    print("auth_code", auth_code)
-    print("state", state)
-    print("provider", provider)
-    print("redirect_url", redirect_url)
-    print("client_id_document_url", client_id_document_url)
-    print("success", success)
-    print("data", data)
+    # On success `data` holds the user's access and refresh tokens, so never log it whole
+    if success:
+        logger.info("Backend login with %r succeeded", provider)
+    else:
+        error = data.get("error") if isinstance(data, dict) else None
+        logger.warning("Backend login with %r failed: %r", provider, error)
 
     redirect_after = flask.session.get("redirect_after")
-    print("redirect_after", redirect_after)
 
-    if success and redirect_after:
-        return redirect(redirect_after)
-    elif success:
-        return redirect("/")
+    if success:
+        # redirect_after comes from the client, so only follow it within Clara
+        return redirect(local_redirect_path(redirect_after) or "/")
     else:
         return "Error when doing callback", 500
 
